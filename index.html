@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sesión Activa - Rutina MAM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+        .accent-color { color: #39E7B3; }
+        .bg-accent { background-color: #39E7B3; }
+        .card { background-color: #1e293b; border-radius: 1rem; }
+        .timer-active { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .completed { text-decoration: line-through; color: #64748b; }
+    </style>
+</head>
+<body class="p-4">
+    <div class="max-w-md mx-auto">
+        <!-- Header -->
+        <header class="text-center py-6">
+            <h1 class="text-3xl font-black accent-color italic">MAM SESSION</h1>
+            <p id="current-date" class="text-gray-400 text-sm"></p>
+        </header>
+
+        <!-- Selector de Rutina -->
+        <div class="mb-6">
+            <label class="block text-sm font-bold mb-2 text-gray-400">¿QUÉ ENTRENAMOS HOY?</label>
+            <select id="routine-selector" class="w-full p-4 card border-none text-white font-bold focus:ring-2 focus:ring-[#39E7B3]">
+                <option value="">Selecciona rutina...</option>
+                <option value="E1">E1: Empuje (Pecho/Tríceps)</option>
+                <option value="H1">H1: Halón (Espalda/Bíceps)</option>
+                <option value="P1">P1: Pierna/Hombro</option>
+                <option value="E2">E2: Empuje II</option>
+                <option value="H2">H2: Halón II</option>
+                <option value="P2">P2: Pierna/Hombro II</option>
+            </select>
+        </div>
+
+        <!-- Timer Card -->
+        <div class="card p-6 mb-6 text-center shadow-2xl">
+            <h2 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Cronómetro de Descanso</h2>
+            <div id="timer-display" class="text-5xl font-mono font-black mb-4">01:30</div>
+            <div class="flex gap-2 justify-center">
+                <button onclick="startTimer(60)" class="px-4 py-2 bg-gray-700 rounded-lg text-xs font-bold hover:bg-gray-600">60s</button>
+                <button onclick="startTimer(90)" class="px-4 py-2 bg-accent text-black rounded-lg text-xs font-bold hover:opacity-90">90s</button>
+                <button onclick="startTimer(120)" class="px-4 py-2 bg-gray-700 rounded-lg text-xs font-bold hover:bg-gray-600">120s</button>
+                <button onclick="resetTimer()" class="px-4 py-2 bg-red-900/50 text-red-200 rounded-lg text-xs font-bold">Rst</button>
+            </div>
+        </div>
+
+        <!-- Exercise List -->
+        <div id="exercise-container" class="space-y-3">
+            <!-- Los ejercicios se cargarán aquí -->
+            <p class="text-center text-gray-500 italic py-10">Selecciona una rutina para empezar el trackeo.</p>
+        </div>
+
+        <!-- Footer Info -->
+        <div id="tip-container" class="mt-10 p-4 border-l-4 border-[#39E7B3] bg-slate-800/50 rounded-r-lg hidden">
+            <p class="text-xs font-bold text-[#39E7B3] uppercase">Consejo MAM:</p>
+            <p id="dynamic-tip" class="text-sm text-gray-300 italic"></p>
+        </div>
+    </div>
+
+    <script>
+        const routineData = {
+            'E1': {
+                title: 'Empuje 1',
+                exercises: [
+                    'Rotación Externa (Banda) - 2x10',
+                    'Press Banca Inclinado - 3x 5-8 + parciales',
+                    'Jalón Cuerda (Tríceps) - 2-3x 6-8 FALLO',
+                    'Crossover - 3x 10-12 + excéntricas',
+                    'Press Banca Mancuernas - 2-3x 8-10 + FALLO',
+                    'Fly Suelo Mancuerna - 2x 8-10 + parciales',
+                    'Patada Mancuerna/Cable - 2-3x 10-12 + FALLO',
+                    'Flexiones con Mancuerna - 1 serie',
+                    'Fondos - 1 serie',
+                    'Cobra Lagartijas - 1 serie FALLO'
+                ],
+                tip: 'En el Press Inclinado, controla la bajada (3 seg) para maximizar el reclutamiento de fibras superiores.'
+            },
+            'H1': {
+                title: 'Halón 1',
+                exercises: [
+                    'Jalón Barra Poco Peso - 10-15 reps',
+                    'Remo Agarre Amplio - 2-3x 6-8 FALLO',
+                    'Bíceps: Barra Z Pared - 2-3x 6-8 FALLO',
+                    'Jalón Cerrado Corto - 2-3x 10-12 + FALLO',
+                    'Mancuerna Curl Martillo - 2-3x 10-12 FALLO',
+                    'Jalón Dorsal - 2-3x 8-10 + FALLO',
+                    'Curl Cable Polea Baja - 1x 10 FALLO',
+                    'Pullover Banca Mancuerna - 1 serie',
+                    'Dominadas - 1 serie + FALLO',
+                    'Bíceps: Jalones Barra Larga - 1x 10'
+                ],
+                tip: 'En el remo, piensa en llevar los codos hacia la cadera, no solo tirar con las manos.'
+            },
+            'P1': {
+                title: 'Pierna/Hombro 1',
+                exercises: [
+                    'Hiper Extensión - 1-2x 10-15',
+                    'Press Mancuerna 1 brazo - 2-3x 6-8 FALLO',
+                    'Peso Muerto - 3-5x 10 @ 80%',
+                    'Elevaciones Laterales (Drop Set) - 3-4 series',
+                    'Sentadilla - 3-5x 10 @ 80%',
+                    'Remo Deltoides Posterior - 2x 10-12',
+                    'Zancada Reversa Mancuernas - 2-3x 10/pierna',
+                    'Curl Isquiotibial - 1 serie FALLO',
+                    'Pantorrillas - 2-3 series'
+                ],
+                tip: 'Mantén el core ultra compacto en el Peso Muerto. No sacrifiques técnica por peso.'
+            }
+            // Puedes añadir E2, H2, P2 siguiendo el mismo formato si lo deseas
+        };
+
+        const timerDisplay = document.getElementById('timer-display');
+        const selector = document.getElementById('routine-selector');
+        const container = document.getElementById('exercise-container');
+        const tipContainer = document.getElementById('tip-container');
+        const dynamicTip = document.getElementById('dynamic-tip');
+        let timerInterval;
+
+        // Mostrar fecha
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        selector.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (!val || !routineData[val]) {
+                container.innerHTML = '<p class="text-center text-gray-500 italic py-10">Selecciona una rutina para empezar.</p>';
+                tipContainer.classList.add('hidden');
+                return;
+            }
+            renderExercises(val);
+        });
+
+        function renderExercises(key) {
+            const data = routineData[key];
+            container.innerHTML = '';
+            data.exercises.forEach((ex, index) => {
+                const div = document.createElement('div');
+                div.className = 'card p-4 flex items-center justify-between cursor-pointer border border-transparent hover:border-[#39E7B3]/30 transition';
+                div.innerHTML = `
+                    <span class="text-sm font-medium">${ex}</span>
+                    <input type="checkbox" class="w-6 h-6 rounded border-none bg-slate-700 checked:bg-accent focus:ring-0 transition">
+                `;
+                div.onclick = (e) => {
+                    const cb = div.querySelector('input');
+                    if(e.target !== cb) cb.checked = !cb.checked;
+                    div.querySelector('span').classList.toggle('completed', cb.checked);
+                };
+                container.appendChild(div);
+            });
+            
+            dynamicTip.innerText = data.tip;
+            tipContainer.classList.remove('hidden');
+        }
+
+        function startTimer(seconds) {
+            clearInterval(timerInterval);
+            let timeLeft = seconds;
+            timerDisplay.classList.add('timer-active', 'accent-color');
+            
+            updateDisplay(timeLeft);
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay(timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerDisplay.classList.remove('timer-active');
+                    // Pequeña vibración si es móvil
+                    if (window.navigator.vibrate) window.navigator.vibrate(200);
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerDisplay.classList.remove('timer-active', 'accent-color');
+            updateDisplay(90);
+        }
+
+        function updateDisplay(s) {
+            const mins = Math.floor(s / 60);
+            const secs = s % 60;
+            timerDisplay.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
